@@ -1,0 +1,10 @@
+networkx
+requests
+beautifulsoup4
+python-dotenv
+langchain-core
+langchain-neo4j
+langchain-openai
+langchain-text-splitters
+neo4j
+pydantic
