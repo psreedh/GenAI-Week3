@@ -1,0 +1,257 @@
+{
+  "name": "Week 3 Day 3 - n8n ETL Pipeline (GDrive)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        384,
+        -144
+      ],
+      "id": "6963c496-f023-430f-a90c-3cd830ccbd20",
+      "name": "Manual Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "16mEaQ32ER9fRFVmBl7VMNj8fn0GovdFm",
+          "mode": "list",
+          "cachedResultName": "students.csv",
+          "cachedResultUrl": "https://drive.google.com/file/d/16mEaQ32ER9fRFVmBl7VMNj8fn0GovdFm/view?usp=drivesdk"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        608,
+        -144
+      ],
+      "id": "f56807d1-a44e-4c07-8fd2-b8f6649af7cc",
+      "name": "Google Drive - Download",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "oqlY98Vd9112hzHq",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        -144
+      ],
+      "id": "b087ed5f-fe26-4f4c-9267-7efd4df0afd2",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "function toTitleCase(str) {\n  return String(str || '')\n    .trim()\n    .replace(/\\s+/g, ' ')\n    .toLowerCase()\n    .replace(/\\b\\w/g, c => c.toUpperCase());\n}\n\nreturn items.map(item => {\n  const row = item.json;\n  return {\n    json: {\n      name: toTitleCase(row.name ?? row.Name),\n      email: String(row.email ?? row.Email ?? '').trim().toLowerCase(),\n      course: toTitleCase(row.course ?? row.Course),\n      status: String(row.status ?? row.Status ?? '').trim().toLowerCase(),\n      enrolled_date: String(row.enrolled_date ?? row.Enrolled_Date ?? '').trim()\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        -144
+      ],
+      "id": "0eef6796-7010-4a40-aa52-1b1ec1d362dd",
+      "name": "Clean Data (Code)"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "email,course",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        -144
+      ],
+      "id": "b2234a37-e168-4a3f-b608-85d6746faf3a",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-enrolled",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "enrolled",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1488,
+        -144
+      ],
+      "id": "936763d3-1b48-4add-b83d-535d854452e3",
+      "name": "Filter - Enrolled Only"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1712,
+        -144
+      ],
+      "id": "6b4ccdee-3d28-4c3d-a2ee-56525982d996",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "name": "students_clean.csv",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1bqrG2o0QhvEd6df4Vzbp_oKEftqfqJk5",
+          "mode": "list",
+          "cachedResultName": "Week3_ETL",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1bqrG2o0QhvEd6df4Vzbp_oKEftqfqJk5"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1920,
+        -144
+      ],
+      "id": "70b91f75-c8e3-40a7-8641-26459f9b8c5e",
+      "name": "Google Drive - Upload",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "oqlY98Vd9112hzHq",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Google Drive - Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive - Download": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Clean Data (Code)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Data (Code)": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Filter - Enrolled Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter - Enrolled Only": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Google Drive - Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "14b69aef-9628-44ab-a048-218def61cc55",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8940a43a3ffae9d159921aa3eb397ee177e62ad821e83bd1a32dc89010526318"
+  },
+  "nodeGroups": [],
+  "id": "5rMxycbVI9uGSWRN",
+  "tags": []
+}

@@ -1,0 +1,19 @@
+name,email,course,status,enrolled_date
+  john doe  ,  JOHN.DOE@Gmail.COM ,python,enrolled,2026-01-05
+PRIYA SHARMA,priya.sharma@yahoo.com  ,Machine Learning,enrolled,2026-01-06
+  arun kumar,ARUN.K@gmail.com,data science,Enrolled,2026-01-07
+john doe,john.doe@gmail.com,Python,enrolled,2026-01-05
+MEENA R  ,Meena.R@Gmail.com,PYTHON,enrolled,2026-01-08
+  karthik v,karthik.v@gmail.com,Data Science,dropped,2026-01-09
+divya nair,DIVYA.NAIR@outlook.com,machine learning,enrolled,2026-01-10
+SURESH BABU,  suresh.babu@gmail.com,python,ENROLLED,2026-01-11
+priya sharma ,PRIYA.SHARMA@yahoo.com,machine learning,enrolled,2026-01-06
+anitha s,anitha.s@gmail.com,Data Science,pending,2026-01-12
+  RAVI TEJA  ,Ravi.Teja@gmail.com,Python,enrolled,2026-01-13
+deepa m,DEEPA.M@yahoo.com,MACHINE LEARNING,enrolled,2026-01-14
+  vijay krishna,vijay.k@gmail.com  ,data science,enrolled,2026-01-15
+LAKSHMI P,lakshmi.p@gmail.com,Python,Enrolled,2026-01-16
+arun kumar  ,  arun.k@gmail.com ,Data Science,enrolled,2026-01-07
+  santhosh k,SANTHOSH.K@gmail.com,machine learning,enrolled,2026-01-17
+NITHYA R,nithya.r@yahoo.com,PYTHON,enrolled,2026-01-18
+  mohan das ,mohan.das@gmail.com,data science,enrolled,2026-01-19

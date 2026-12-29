@@ -1,0 +1,187 @@
+{
+  "name": "ETL AI AUTOMATION",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "File upload",
+        "formDescription": "Upload a file",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Student details",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -352,
+        -16
+      ],
+      "id": "e778ec59-5998-4122-b237-e63e6eac5481",
+      "name": "On form submission",
+      "webhookId": "07b1dbc5-4085-43a9-842b-c57130ea1490"
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "Student_details",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -112,
+        -16
+      ],
+      "id": "e1dbd5a6-46df-4390-872e-c450a8ceb49f",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Clean this student enrollment row and return ONLY a JSON object.\\n\\nRow data: {{ JSON.stringify($json) }}\\n\\nRules:\\n- Name: Title Case (Manoj K)\\n- Email: if invalid set INVALID_EMAIL\\n- Phone: if less than 10 digits set MISSING\\n- Course: only Python or Machine Learning or Data Science\\n- Fee_Paid: yes/YES = true, no/NO = false\\n- City: Title Case, empty = UNKNOWN\\n- Enrolled_Date: convert to YYYY-MM-DD\\n\\nReturn ONLY raw JSON. No explanation. No markdown.",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        96,
+        -16
+      ],
+      "id": "14e9fded-3534-49de-97cf-e1e30727da90",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        208
+      ],
+      "id": "7ae7e323-2b4f-4a32-8d7b-002456006b62",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "7ypaEl9culgP5Lhs",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node (Mode: Run Once for All Items)\n\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n\nfunction parsePayload(rawText) {\n  if (typeof rawText !== 'string') {\n    throw new Error('Expected text to be a JSON string');\n  }\n\n  // Strip optional ```json ... ``` fences if an LLM ever adds them\n  const cleaned = rawText\n    .trim()\n    .replace(/^```(?:json)?\\s*/i, '')\n    .replace(/\\s*```$/, '');\n\n  return JSON.parse(cleaned);\n}\n\nfunction normalizePhone(phone) {\n  if (!phone) return null;\n  const digits = String(phone).replace(/\\D/g, '');\n  return digits.length >= 10 ? digits : null;\n}\n\nfunction normalizeBoolean(value) {\n  if (typeof value === 'boolean') return value;\n  if (typeof value === 'string') {\n    const lower = value.trim().toLowerCase();\n    if (lower === 'true') return true;\n    if (lower === 'false') return false;\n  }\n  return false;\n}\n\nconst results = [];\n\nfor (const [index, item] of items.entries()) {\n  try {\n    const rawText = item.json?.text ?? item.json?.output ?? item.json;\n    const parsed = typeof rawText === 'string' ? parsePayload(rawText) : rawText;\n\n    const rawEmail = typeof parsed.Email === 'string' ? parsed.Email.trim() : '';\n    const isValidEmail = emailRegex.test(rawEmail);\n\n    const cleanRecord = {\n      student_id: String(parsed.Student_ID ?? '').trim(),\n      name: String(parsed.Name ?? '').trim(),\n      email: isValidEmail ? rawEmail.toLowerCase() : null,\n      email_status: isValidEmail ? 'valid' : 'invalid',\n      phone: normalizePhone(parsed.Phone),\n      course: String(parsed.Course ?? '').trim(),\n      fee_paid: normalizeBoolean(parsed.Fee_Paid),\n      city: String(parsed.City ?? '').trim(),\n      enrolled_date: parsed.Enrolled_Date ? String(parsed.Enrolled_Date).trim() : null,\n    };\n\n    results.push({\n      json: cleanRecord,\n      pairedItem: { item: index },\n    });\n  } catch (error) {\n    // Keep failed rows visible instead of crashing all 50 items\n    results.push({\n      json: {\n        _parse_error: error.message,\n        _raw_item: item.json,\n      },\n      pairedItem: { item: index },\n    });\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -16
+      ],
+      "id": "4ad3e03e-f026-4603-846c-df4d7ea7c01c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "final_output",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        -16
+      ],
+      "id": "bfcad789-b6b5-417f-a065-7021df9301be",
+      "name": "Convert to File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2fc08fb6-5bc3-4b3b-904f-515e79bae839",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8940a43a3ffae9d159921aa3eb397ee177e62ad821e83bd1a32dc89010526318"
+  },
+  "nodeGroups": [],
+  "id": "9ahWf8XYcHrhdkkK",
+  "tags": []
+}
