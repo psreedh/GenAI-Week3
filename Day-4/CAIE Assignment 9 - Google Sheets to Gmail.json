@@ -1,0 +1,199 @@
+{
+  "name": "CAIE Assignment 9 - Google Sheets to Gmail",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "0970d0fa-8aa6-4369-899d-3df2e81ad03a",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-name",
+              "leftValue": "={{ $json.name ?? $json.Name ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "cd8245c5-9014-4d14-8d80-7942fdbc57b9",
+      "name": "Has Rows?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\n\nconst validRows = rows.filter((row) => {\n  const values = Object.values(row || {}).map((v) => String(v ?? '').trim());\n  return values.some((v) => v.length > 0);\n});\n\nif (validRows.length === 0) {\n  return [];\n}\n\nconst lines = validRows.map((row, idx) => {\n  const name = row.name ?? row.Name ?? 'N/A';\n  const course = row.course ?? row.Course ?? 'N/A';\n  const status = row.status ?? row.Status ?? 'N/A';\n  const prefix = validRows.length > 1 ? `Record ${idx + 1}:\\n` : '';\n  return `${prefix}Name: ${name}\\nCourse: ${course}\\nStatus: ${status}`;\n});\n\nconst body = [\n  'Hi,',\n  '',\n  'Here is the latest data from the sheet:',\n  '',\n  lines.join('\\n\\n---\\n\\n'),\n  '',\n  'Regards,',\n  'Your Automation Bot',\n].join('\\n');\n\nconst htmlLines = validRows\n  .map((row) => {\n    const name = row.name ?? row.Name ?? 'N/A';\n    const course = row.course ?? row.Course ?? 'N/A';\n    const status = row.status ?? row.Status ?? 'N/A';\n    return `<li><strong>Name:</strong> ${name} | <strong>Course:</strong> ${course} | <strong>Status:</strong> ${status}</li>`;\n  })\n  .join('');\n\nconst htmlBody = `<p>Hi,</p><p>Here is the latest data from the sheet:</p><ul>${htmlLines}</ul><p>Regards,<br>Your Automation Bot</p>`;\n\nreturn [\n  {\n    json: {\n      subject: 'Data Summary from Google Sheet',\n      body,\n      htmlBody,\n      rowCount: validRows.length,\n    },\n  },\n];"
+      },
+      "id": "23cc1154-4880-412e-a0ff-e60f5e6a0bc3",
+      "name": "Format Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "prasannamate87@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.htmlBody }}",
+        "options": {}
+      },
+      "id": "d56167d1-ee8b-48f6-932a-204ebd002b11",
+      "name": "Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1008,
+        0
+      ],
+      "webhookId": "9ce7f6cf-6a3c-4373-9dda-d26ddf0f27a2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1tlDHQQmfiz01Hhc",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "21aeea12-cbcb-47e5-a3d7-aad0c8d393e0",
+      "name": "No Data (Skip)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        736,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1BYkMbEGUQUDJr_7wyXU4dBA7AvGLXwxODEptGHzIObk",
+          "mode": "list",
+          "cachedResultName": "W3D4Students",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BYkMbEGUQUDJr_7wyXU4dBA7AvGLXwxODEptGHzIObk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BYkMbEGUQUDJr_7wyXU4dBA7AvGLXwxODEptGHzIObk/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        96
+      ],
+      "id": "65386853-6dd2-4595-8954-b270d6bad983",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KUQnNWKe4Sj04TJ2",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Rows?": {
+      "main": [
+        [
+          {
+            "node": "Format Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Data (Skip)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Email": {
+      "main": [
+        [
+          {
+            "node": "Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Has Rows?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a1a0ac79-3453-4997-96e1-a66c3a7e6710",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8940a43a3ffae9d159921aa3eb397ee177e62ad821e83bd1a32dc89010526318"
+  },
+  "nodeGroups": [],
+  "id": "rrrcMKx2MES1kPAP",
+  "tags": []
+}
